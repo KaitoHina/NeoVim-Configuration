@@ -24,30 +24,51 @@ return {
 
     -- ========== LSP 通用能力 (使用 nvim-cmp 的 lsp 來源) ==========
     local capabilities = require("cmp_nvim_lsp").default_capabilities()
-    local project_root = vim.fn.getcwd()
-
-    -- ========== 自動設定其他透過 Mason 安裝的伺服器 ==========
-    for _, server in ipairs(require("mason-lspconfig").get_installed_servers()) do
+    -- 在 Mason 首次下載伺服器之前就註冊設定，安裝完成後即可使用相同設定。
+    for _, server in ipairs(require("config.lsp_servers")) do
       local server_config = { capabilities = capabilities }
 
       -- jdtls 由 nvim-jdtls 管理，不使用 nvim-lspconfig 設定
       if server == "jdtls" then goto continue end
 
-      -- 如果是 clangd，加入特定參數並設定 on_new_config 以處理 compile_commands.json 的變化
+      -- clangd 啟動時讀取目前 CMake variant 的編譯資料庫。
       if server == "clangd" then
         -- 加入 clangd 特定參數，啟用背景索引和 clang-tidy 支持
-        server_config.cmd = {
-          "clangd",
-          "--background-index",
-          "--clang-tidy",
-        }
-        -- 當 clangd 的配置被更新（例如 compile_commands.json 變化）時，重啟 LSP 以讓變更生效
-        server_config.on_new_config = function(new_config, new_cwd)
+        server_config.cmd = function(dispatchers, config)
+          local cmd = { "clangd", "--background-index", "--clang-tidy" }
           local status, cmake = pcall(require, "cmake-tools")
-          if status then
-            cmake.clangd_on_new_config(new_config)
+          if status and config.root_dir and cmake.get_config().cwd == config.root_dir then
+            cmake.clangd_on_new_config({ cmd = cmd })
+          end
+          return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir })
+        end
+        -- Arduino 函式庫的 C/C++ buffer 由帶有 Arduino 編譯資料庫的 clangd 管理。
+        local root_markers = vim.list_extend(vim.deepcopy(vim.lsp.config.clangd.root_markers), { "CMakeLists.txt" })
+        server_config.root_dir = function(bufnr, on_dir)
+          local filename = vim.api.nvim_buf_get_name(bufnr)
+          if vim.b[bufnr].arduino_clangd_managed
+            or require("config.arduino_lsp").is_arduino_source(filename) then return end
+          on_dir(vim.fs.root(bufnr, root_markers))
+        end
+      end
+      if server == "arduino_language_server" then
+        -- ALS 0.7.7 無法解析 clangd 23 的 InsertReplaceEdit 補全格式。
+        server_config.capabilities = vim.deepcopy(capabilities)
+        server_config.capabilities.textDocument.completion.completionItem.insertReplaceSupport = false
+        -- ALS 0.7.7 處理 clangd 23 的 documentSymbol tags 時會 panic。
+        -- 在 LspAttach 前停用這項能力，避免 dropbar 發出該請求。
+        server_config.on_init = function(client)
+          client.server_capabilities.documentSymbolProvider = false
+        end
+        -- vim-arduino 也把 Arduino 目錄內的 .h/.cpp 標成 arduino；
+        -- ALS 需要 .ino 的 sketch 根目錄，對標頭啟動會在 initialize 時崩潰。
+        server_config.root_dir = function(bufnr, on_dir)
+          local filename = vim.api.nvim_buf_get_name(bufnr)
+          if filename:match("%.ino$") then
+            on_dir(vim.fs.dirname(filename))
           end
         end
+        server_config.cmd = require("config.arduino_lsp").command()
       end
       -- 使用 nvim-lspconfig 設定並啟用 LSP 伺服器
       vim.lsp.config(server, server_config)

@@ -33,3 +33,11 @@ local opts = {
 
 -- 載入 lua/plugins/ 目錄下的所有套件設定
 require("lazy").setup("plugins", opts)
+
+-- vim-arduino does not support Windows. Register equivalent Arduino CLI
+-- commands and the shared sketch/LSP autocommands on that platform.
+if require("config.platform").os() == "windows" then
+  vim.filetype.add({ extension = { ino = "arduino" } })
+  require("config.arduino_windows").setup()
+  require("config.arduino_events").setup()
+end

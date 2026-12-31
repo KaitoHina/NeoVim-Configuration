@@ -21,6 +21,17 @@ return {
     -- 2. 安裝解析器 (解析器本身是必須的)
     require("nvim-treesitter").install(languages)
 
+    -- Arduino .ino 使用 C++ 語法；保留 arduino filetype 給 Arduino LSP。
+    vim.treesitter.language.register("cpp", "arduino")
+    vim.api.nvim_create_autocmd("FileType", {
+      pattern = "arduino",
+      callback = function(args)
+        -- 首次安裝時 cpp parser 可能仍在編譯，重新開啟檔案後即可啟用。
+        pcall(vim.treesitter.start, args.buf, "cpp")
+      end,
+    })
+    require("config.arduino_highlights").setup()
+
     -- 2.5 啟用自動閉合 / 重新命名 HTML / JSX 標籤
     -- require("nvim-ts-autotag").setup({
     --   opts = {
