@@ -4,7 +4,9 @@ return {
   { "williamboman/mason.nvim",
     config = function()
       -- 啟動 Mason 並使用預設設定
-      require("mason").setup()
+      require("mason").setup({
+        registries = { "lua:config.mason_registry", "github:mason-org/mason-registry" },
+      })
     end
   },
   -- mason-lspconfig: 橋接 Mason 和 lspconfig
@@ -14,19 +16,8 @@ return {
     config = function()
       -- 啟動 mason-lspconfig 並確保安裝指定的 LSP 伺服器
       require("mason-lspconfig").setup({
-        ensure_installed = {
-          "lua_ls",        -- Lua
-          "pyright",       -- Python
-          "ts_ls",         -- JavaScript / TypeScript / TSX
-          "clangd",        -- C / C++
-          "bashls",        -- Bash
-          "jsonls",        -- JSON
-          "cssls",         -- CSS
-          "rust_analyzer", -- Rust
-          "marksman",      -- Markdown
-          "jdtls",         -- Java
-          "intelephense",  -- PHP
-        },
+        ensure_installed = require("config.lsp_servers"),
+        automatic_enable = { exclude = { "jdtls" } }, -- Java 由 nvim-jdtls 啟動
       })
     end
   },

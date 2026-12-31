@@ -7,8 +7,7 @@ local function get_jdtls()
   local jdtls_path = jdtls:get_install_path()
   -- Obtain the path to the jar which runs the language server
   local launcher = vim.fn.glob(jdtls_path .. "/plugins/org.eclipse.equinox.launcher_*.jar")
-  -- Declare white operating system we are using, windows use win, macos use mac/mac_arm, and linux uses linux
-  local SYSTEM = "mac_arm"
+  local SYSTEM = require("config.platform").jdtls_config_name()
   -- Obtain the path to configuration files for your specific operating system
   local config = jdtls_path .. "/config_" .. SYSTEM
   -- Obtain the path to the Lomboc jar
@@ -32,24 +31,30 @@ local function get_bundles()
   local java_test = mason_registry.get_package("java-test")
   -- Obtain the full path to the directory where Mason has downloaded the Java Test binaries
   local java_test_path = java_test:get_install_path()
-  -- Add all of the Jars for running tests in debug mode to the bundles list
-  vim.list_extend(bundles, vim.split(vim.fn.glob(java_test_path .. "/extension/server/*.jar", true), "\n"))
+  -- These two jars are runtime dependencies, not OSGi bundles.
+  local excluded = {
+    ["com.microsoft.java.test.runner-jar-with-dependencies.jar"] = true,
+    ["jacocoagent.jar"] = true,
+  }
+  for _, jar in ipairs(vim.split(vim.fn.glob(java_test_path .. "/extension/server/*.jar", true), "\n")) do
+    if jar ~= "" and not excluded[vim.fn.fnamemodify(jar, ":t")] then
+      table.insert(bundles, jar)
+    end
+  end
 
   return bundles
 end
 
-local function get_workspace()
-  -- Get the home directory of your operating system
-  local home = os.getenv("HOME")
-  -- Declare a directory where you would like to store project information
-  -- local workspace_path = home .. "//Documents/Coding/Java/Projects/"
-  local workspace_path = home .. "/.cache/jdtls/workspace/"
+local function get_workspace(root_dir)
+  local workspace_path = vim.fn.stdpath("cache") .. "/jdtls/1.55/workspace/"
 
   -- Ensure the base directory exists
   vim.fn.mkdir(workspace_path, "p")
 
   -- Determine the project name
-  local project_name = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+  local project_path = root_dir or vim.fn.getcwd()
+  local project_name = vim.fn.fnamemodify(project_path, ":t")
+    .. "-" .. vim.fn.sha256(project_path):sub(1, 8)
   -- Create the workspace directory by concatenating the designated workspace path and the project name
   local workspace_dir = workspace_path .. project_name
   return workspace_dir
@@ -67,30 +72,30 @@ local function java_keymaps(bufnr)
   vim.cmd("command! -buffer JdtJshell lua require('jdtls').jshell()")
 
   -- Set a Vim motion to <Space> + <Shift>J + o to organize imports in normal mode
-  vim.keymap.set("n", "<leader>Jo", "<Cmd> lua require('jdtls').organize_imports()<CR>",
-    { desc = "[J]ava [O]rganize Imports" })
+  vim.keymap.set("n", "<leader>Jo", "<Cmd>lua require('jdtls').organize_imports()<CR>",
+    { buffer = bufnr, desc = "[J]ava [O]rganize Imports" })
   -- Set a Vim motion to <Space> + <Shift>J + v to extract the code under the cursor to a variable
-  vim.keymap.set("n", "<leader>Jv", "<Cmd> lua require('jdtls').extract_variable()<CR>",
-    { desc = "[J]ava Extract [V]ariable" })
+  vim.keymap.set("n", "<leader>Jv", "<Cmd>lua require('jdtls').extract_variable()<CR>",
+    { buffer = bufnr, desc = "[J]ava Extract [V]ariable" })
   -- Set a Vim motion to <Space> + <Shift>J + v to extract the code selected in visual mode to a variable
-  vim.keymap.set("v", "<leader>Jv", "<Esc><Cmd> lua require('jdtls').extract_variable(true)<CR>",
-    { desc = "[J]ava Extract [V]ariable" })
+  vim.keymap.set("v", "<leader>Jv", "<Esc><Cmd>lua require('jdtls').extract_variable(true)<CR>",
+    { buffer = bufnr, desc = "[J]ava Extract [V]ariable" })
   -- Set a Vim motion to <Space> + <Shift>J + <Shift>C to extract the code under the cursor to a static variable
-  vim.keymap.set("n", "<leader>JC", "<Cmd> lua require('jdtls').extract_constant()<CR>",
-    { desc = "[J]ava Extract [C]onstant" })
+  vim.keymap.set("n", "<leader>JC", "<Cmd>lua require('jdtls').extract_constant()<CR>",
+    { buffer = bufnr, desc = "[J]ava Extract [C]onstant" })
   -- Set a Vim motion to <Space> + <Shift>J + <Shift>C to extract the code selected in visual mode to a static variable
-  vim.keymap.set("v", "<leader>JC", "<Esc><Cmd> lua require('jdtls').extract_constant(true)<CR>",
-    { desc = "[J]ava Extract [C]onstant" })
+  vim.keymap.set("v", "<leader>JC", "<Esc><Cmd>lua require('jdtls').extract_constant(true)<CR>",
+    { buffer = bufnr, desc = "[J]ava Extract [C]onstant" })
   -- Set a Vim motion to <Space> + <Shift>J + t to run the test method currently under the cursor
-  vim.keymap.set("n", "<leader>Jt", "<Cmd> lua require('jdtls').test_nearest_method()<CR>",
-    { desc = "[J]ava [T]est Method" })
+  vim.keymap.set("n", "<leader>Jt", "<Cmd>lua require('jdtls.dap').test_nearest_method()<CR>",
+    { buffer = bufnr, desc = "[J]ava [T]est Method" })
   -- Set a Vim motion to <Space> + <Shift>J + t to run the test method that is currently selected in visual mode
-  vim.keymap.set("v", "<leader>Jt", "<Esc><Cmd> lua require('jdtls').test_nearest_method(true)<CR>",
-    { desc = "[J]ava [T]est Method" })
+  vim.keymap.set("v", "<leader>Jt", "<Esc><Cmd>lua require('jdtls.dap').test_nearest_method()<CR>",
+    { buffer = bufnr, desc = "[J]ava [T]est Method" })
   -- Set a Vim motion to <Space> + <Shift>J + <Shift>T to run an entire test suite (class)
-  vim.keymap.set("n", "<leader>JT", "<Cmd> lua require('jdtls').test_class()<CR>", { desc = "[J]ava [T]est Class" })
+  vim.keymap.set("n", "<leader>JT", "<Cmd>lua require('jdtls.dap').test_class()<CR>", { buffer = bufnr, desc = "[J]ava [T]est Class" })
   -- Set a Vim motion to <Space> + <Shift>J + u to update the project configuration
-  vim.keymap.set("n", "<leader>Ju", "<Cmd> JdtUpdateConfig<CR>", { desc = "[J]ava [U]pdate Config" })
+  vim.keymap.set("n", "<leader>Ju", "<Cmd>JdtUpdateConfig<CR>", { buffer = bufnr, desc = "[J]ava [U]pdate Config" })
 
   -- Set a Vim motion to <Space> + <Shift>J + h to override the default hover keybinding
   vim.keymap.set("n", "<leader>ch", function()
@@ -99,7 +104,7 @@ local function java_keymaps(bufnr)
       max_width = 60,
       max_height = 15,
     })
-  end, { desc = "[C]ode [H]over Documentation" })
+  end, { buffer = bufnr, desc = "[C]ode [H]over Documentation" })
 
   -- Set a Vim motion to <Space> + <Shift>J + K to override the default pretty hover keybinding
   vim.keymap.set("n", "<leader>K", function()
@@ -118,14 +123,19 @@ local function setup_jdtls()
   -- Get the paths to the jdtls jar, operating specific configuration directory, and lombok jar
   local launcher, os_config, lombok = get_jdtls()
 
-  -- Get the path you specified to hold project information
-  local workspace_dir = get_workspace()
+  if launcher == "" then
+    vim.notify("JDTLS 尚未安裝完成；請稍後重新開啟 Java 檔案", vim.log.levels.WARN)
+    return
+  end
 
   -- Get the bundles list with the jars to the debug adapter, and testing adapters
   local bundles = get_bundles()
 
   -- Determine the root directory of the project by looking for these specific markers
   local root_dir = jdtls.setup.find_root({ ".git", "mvnw", "gradlew", "pom.xml", "build.gradle" })
+
+  -- Keep JDTLS project data inside the configured cache directory.
+  local workspace_dir = get_workspace(root_dir)
 
   -- Tell our JDTLS language features it is capable of
   local capabilities = {
@@ -143,6 +153,9 @@ local function setup_jdtls()
 
   -- Extend the capabilities with the lsp_capabilities
   capabilities = vim.tbl_extend("force", capabilities, lsp_capabilities)
+  -- JDTLS can register a broad watch on the project parent; on macOS this
+  -- exhausts fs_event handles in large workspaces and interrupts saves.
+  capabilities.workspace.didChangeWatchedFiles = { dynamicRegistration = false }
 
   -- Get the default extended client capablities of the JDTLS language server
   local extendedClientCapabilities = jdtls.extendedClientCapabilities
@@ -150,8 +163,20 @@ local function setup_jdtls()
   extendedClientCapabilities.resolveAdditionalTextEditsSupport = true
 
   -- Set the command that starts the JDTLS language server jar
+  local java_cmd = require("config.platform").jdtls_java()
+  if not java_cmd then
+    vim.notify("JDTLS 1.55 需要 Java 21 或更新版本；找不到 java", vim.log.levels.ERROR)
+    return
+  end
+  local java_version = vim.fn.system({ java_cmd, "-version" })
+  local major = tonumber(java_version:match('version "(%d+)')) or 0
+  if major < 21 or major > 24 then
+    vim.notify("JDTLS 1.55 請使用 Java 21–24；目前偵測到 " .. java_version
+      .. "。可設定 JDTLS_JAVA_HOME 指向 JDK 21", vim.log.levels.ERROR)
+    return
+  end
   local cmd = {
-    "java",
+    java_cmd,
     "-Declipse.application=org.eclipse.jdt.ls.core.id1",
     "-Dosgi.bundles.defaultStartLevel=4",
     "-Declipse.product=org.eclipse.jdt.ls.core.product",
@@ -252,6 +277,9 @@ local function setup_jdtls()
       -- If changes to the project will require the developer to update the projects configuration advise the developer before accepting the change
       configuration = {
         updateBuildConfiguration = "interactive",
+        runtimes = {
+          { name = "JavaSE-" .. major, path = require("config.platform").java_home(java_cmd), default = true },
+        },
       },
       -- enable code lens in the lsp
       referencesCodeLens = {
@@ -280,11 +308,7 @@ local function setup_jdtls()
     -- Setup the java debug adapter of the JDTLS server
     require("jdtls.dap").setup_dap()
 
-    -- Find the main method(s) of the application so the debug adapter can successfully start up the application
-    -- Sometimes this will randomly fail if language server takes to long to startup for the project, if a ClassDefNotFoundException occurs when running
-    -- the debug tool, attempt to run the debug tool while in the main class of the application, or restart the neovim instance
-    -- Unfortunately I have not found an elegant way to ensure this works 100%
-    require("jdtls.dap").setup_dap_main_class_configs()
+    -- setup_dap discovers main classes when a debug session starts.
 
     -- Refresh the codelens
     -- Code lens enables features such as code reference counts, implemenation counts, and more.
