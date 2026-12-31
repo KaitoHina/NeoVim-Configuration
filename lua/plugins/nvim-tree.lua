@@ -4,6 +4,9 @@ return {
   event = "VeryLazy",
   dependencies = { "nvim-tree/nvim-web-devicons" },
   config = function()
+    local platform = require("config.platform")
+    local trash_cmd = platform.os() == "linux" and platform.executable("gio") and "gio trash"
+      or "trash"
     -- 設定快捷鍵，<leader>e 用於切換檔案瀏覽器
     vim.keymap.set("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "切換 [E]xplorer" })
 
@@ -37,6 +40,7 @@ return {
 
     -- 設定 nvim-tree
     require("nvim-tree").setup({
+      trash = { cmd = trash_cmd },
       hijack_netrw = true,       -- 接管 netrw 的功能
       update_cwd = true,         -- 切換目錄時更新工作目錄
       sync_root_with_cwd = true, -- 同步根目錄與工作目錄

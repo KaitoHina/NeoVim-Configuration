@@ -7,7 +7,9 @@ return {
   dependencies = {
     "nvim-lua/plenary.nvim",
     -- 可選但建議安裝（提供更快的 fzf 效能）
-    { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
+    { "nvim-telescope/telescope-fzf-native.nvim",
+      build = "cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release --target install" },
+    "nvim-telescope/telescope-ui-select.nvim",
   },
   config = function()
     -- 使用望遠鏡內建功能
@@ -62,8 +64,10 @@ return {
     })
 
     -- 加載擴展
-    require("telescope").load_extension("fzf")
-    require("telescope").load_extension("ui-select")
+    -- 首次安裝時 fzf 的原生模組可能仍在編譯；搜尋功能應先正常啟動。
+    local telescope = require("telescope")
+    pcall(telescope.load_extension, "fzf")
+    telescope.load_extension("ui-select")
   end
 },
 { -- telescope-ui-select 擴充

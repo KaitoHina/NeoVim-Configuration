@@ -1,5 +1,4 @@
-# Lazy.nvim 外掛程式緩存和鎖定文件
-lazy-lock.json
+# Lazy.nvim 外掛程式緩存
 .lazy/
 
 # 插件安裝目錄

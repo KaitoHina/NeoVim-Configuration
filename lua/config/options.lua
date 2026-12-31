@@ -39,7 +39,7 @@ opt.scrolloff = 8       -- 游標上下至少保留8行
 opt.sidescrolloff = 8   -- 游標左右至少保留8列
 
 -- 文件編碼
-opt.fileencoding = "uft-8"
+opt.fileencoding = "utf-8"
 
 -- 終端窗口設定：打開終端時自動調整大小
 vim.api.nvim_create_augroup("TerminalSettings", { clear = true })

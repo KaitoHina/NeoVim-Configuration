@@ -27,7 +27,7 @@ return {
           "g++ $fileName -o $fileNameWithoutExt &&",
           "$dir/$fileNameWithoutExt"
         },
-        python = "python3 -u",
+        python = require("config.platform").os() == "windows" and "python -u" or "python3 -u",
       },
     })
 
