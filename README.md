@@ -376,6 +376,8 @@ Neovim 的代碼補全引擎。
 ### 1. Gitsigns (`git.lua`)
 在行號旁顯示 Git 差異標記 (`+`, `~`, `-`)。(自動生效)
 
+在 Git 專案中按 `<leader>gT`，可用 Fugitive 開啟包含所有分支的提交樹；輸入 `:q` 關閉該視窗。
+
 ### 2. Code Runner (`coderunner.lua`)
 快速執行單一程式碼檔案。
 

@@ -23,6 +23,8 @@ return {
     config = function()
       -- 查看文件的最新貢獻者
       vim.keymap.set("n", "<leader>gb", "<cmd>Git blame<cr>", {desc="[G]it [B]lame"})
+      -- 在暫存視窗查看所有分支的提交樹
+      vim.keymap.set("n", "<leader>gT", "<cmd>Git log --graph --oneline --decorate --all<CR>", { desc = "[G]it Commit [T]ree" })
       -- 將所有更改的文件添加到暫存區
       vim.keymap.set("n", "<leader>gA", "<cmd>Git add .<cr>", {desc = "[G]it Add [A]ll"})
       -- 將當前文件和更改添加到暫存區
