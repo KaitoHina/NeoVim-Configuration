@@ -136,6 +136,7 @@ usbipd attach --wsl --busid $busid
 - **Java:** Java 專案應為基於 Maven/Gradle 的專案 (含有 `pom.xml` 或 `build.gradle`)。
 - **JDTLS:** 固定使用 Eclipse 官方 JDTLS 1.55.0 milestone；請以 JDK 21–24 啟動，建議 JDK 21。優先使用 `JDTLS_JAVA_HOME`；macOS 其次使用 Homebrew `openjdk@21`；再使用 `JAVA_HOME`，最後從 PATH 尋找 `java`。已有其他版本 JDTLS 時，請執行 `:MasonUninstall jdtls`，然後 `:MasonInstall jdtls`。本地 Mason registry 固定安裝來源及版本。
 - **Arduino `.ino` 高亮:** 保留 `arduino` filetype 供 Arduino LSP 使用，同時以 C++ Tree-sitter 解析語法；只有 `.ino` 視窗的一般變數會使用較明顯的淡紫色，原本的 `.cpp` 配色不變。Arduino LSP 目前沒有提供 semantic tokens，因此高亮依語法分類，不會辨識每個變數的語意角色。
+- **Arduino 函式庫草稿:** 開啟帶有 `library.properties` 的函式庫專案內的 `.ino`（包括 `examples/`、`test/` 等目錄）時，Verify／Upload 和 C/C++ 編譯資料庫會使用同一專案的函式庫原始碼，避免誤用 sketchbook 內同名但內容不同的已安裝版本。一般獨立草稿仍按 Arduino CLI 的正常函式庫搜尋規則編譯。若函式庫在專案外，可設 `vim.g.arduino_library_paths = { "/path/to/library" }` 指定額外的函式庫目錄（Windows 也適用）；macOS／Linux 上原有的 `g:arduino_cli_args` 額外參數會保留。
 - **Java 格式化 (google-java-format):** Java 存檔時由 **conform.nvim** 呼叫 `google-java-format` 自動排版（僅限 Java，其他語言照舊走 LSP）。
   - 工具由 Mason 自動安裝：可透過 `:Mason` 查看實際安裝位置
   - 設定檔：`lua/plugins/conform.lua`

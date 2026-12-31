@@ -17,7 +17,7 @@ return {
     end
     vim.g.arduino_board = vim.g.arduino_board or "arduino:avr:uno"
     vim.g.arduino_build_path = "" -- 使用 Arduino CLI 的暫存建置目錄
-    vim.g.arduino_cli_args = "" -- 避免每次驗證都輸出完整編譯指令
+    vim.g.arduino_cli_args = vim.g.arduino_cli_args or "" -- 預設不輸出完整編譯指令
     vim.g.arduino_serial_port_globs = {
       "/dev/cu.usbmodem*", "/dev/cu.usbserial*", "/dev/cu.wchusbserial*",
       "/dev/tty.usbmodem*", "/dev/tty.usbserial*", "/dev/tty.wchusbserial*",

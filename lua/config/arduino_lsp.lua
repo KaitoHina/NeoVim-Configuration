@@ -66,10 +66,11 @@ function M.attach_library_clangd(bufnr)
     local build = vim.fn.stdpath("cache") .. "/arduino-clangd/" .. vim.fn.sha256(active_sketch .. board):sub(1, 16)
     vim.fn.mkdir(build, "p")
     local cli = platform.arduino_cli()
-    local output = cli and vim.fn.system({
-      cli, "compile", "--fqbn", board, "--only-compilation-database",
-      "--build-path", build, vim.fs.dirname(active_sketch),
-    }) or "找不到 arduino-cli"
+    local args = { cli or "arduino-cli", "compile", "--fqbn", board, "--only-compilation-database",
+      "--build-path", build }
+    require("config.arduino_library").add_compile_args(args, active_sketch)
+    table.insert(args, vim.fs.dirname(active_sketch))
+    local output = cli and vim.fn.system(args) or "找不到 arduino-cli"
     if not cli or vim.v.shell_error ~= 0 then
       vim.notify("Arduino 編譯資料庫建立失敗：" .. output, vim.log.levels.ERROR)
     else

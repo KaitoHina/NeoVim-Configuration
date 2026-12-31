@@ -128,8 +128,11 @@ function M.register_commands(bufnr)
   end, "?")
   command("ArduinoVerify", function()
     if vim.bo[bufnr].modified then vim.api.nvim_buf_call(bufnr, function() vim.cmd.write() end) end
-    run({ "compile", "-b", vim.g.arduino_board or "arduino:avr:uno",
-      "--build-path", build_path(bufnr), sketch(bufnr) }, bufnr)
+    local args = require("config.arduino_library").add_compile_args(
+      { "compile", "-b", vim.g.arduino_board or "arduino:avr:uno", "--build-path", build_path(bufnr) },
+      vim.api.nvim_buf_get_name(bufnr))
+    table.insert(args, sketch(bufnr))
+    run(args, bufnr)
   end)
   local function upload(on_success)
     local port = vim.g.arduino_serial_port
@@ -138,6 +141,7 @@ function M.register_commands(bufnr)
     local args = { "compile", "-u", "-b", vim.g.arduino_board or "arduino:avr:uno",
       "-p", port, "--build-path", build_path(bufnr) }
     if vim.g.arduino_programmer then vim.list_extend(args, { "-P", vim.g.arduino_programmer }) end
+    require("config.arduino_library").add_compile_args(args, vim.api.nvim_buf_get_name(bufnr))
     table.insert(args, sketch(bufnr))
     run(args, bufnr, on_success)
   end
