@@ -4,45 +4,151 @@
 
 ## 🚀 Installation (安裝)
 
-```bash
-# 備份舊的設定
-mv ~/.config/nvim ~/.config/nvim.bak
+先備份既有的 Neovim 設定與資料。以下命令以全新設定目錄為例；若目錄已存在，先自行備份，再執行 `git clone`。安裝 Nerd Font 後，也要在終端機設定中選用它。Rust 一鍵執行另需安裝 `rustc`。
 
-# 清除舊的設定
-rm -rf ~/.config/nvim
-rm -rf ~/.local/share/nvim
-rm -rf ~/.local/state/nvim
-rm -rf ~/.cache/nvim   # optional
+### macOS（Homebrew）
 
-# 複製此儲存庫
-git clone https://github.com/KaitoHina/NeoVim-Configuration.git ~/.config/nvim
+設定目錄：`~/.config/nvim`。若尚未安裝 Homebrew，先依 [Homebrew 官方安裝說明](https://brew.sh/) 安裝。先執行下行並等待 Xcode Command Line Tools 安裝完成：
 
-# 確保已安裝 Nerd Font 並在終端機中使用該字體
+```sh
+xcode-select --install
+```
+
+接著在 macOS 預設的 zsh 執行：
+
+```sh
+brew install neovim git ripgrep fd tree-sitter cmake ninja arduino-cli openjdk@21 node python trash
 brew install --cask font-hack-nerd-font
-
-# 確保已安裝插件外部依賴
-brew install ripgrep fd tree-sitter
-
-# 啟動 Neovim – 插件將自動安裝
+printf 'export PATH="%s/bin:$PATH"\n' "$(brew --prefix openjdk@21)" >> ~/.zshrc
+export PATH="$(brew --prefix openjdk@21)/bin:$PATH"
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+git clone https://github.com/KaitoHina/NeoVim-Configuration.git ~/.config/nvim
 nvim
 ```
+
+### Linux（Ubuntu 24.04 x86_64 範例）
+
+設定目錄：`~/.config/nvim`。此範例使用 Neovim 官方 x86_64 發行檔，因為 Ubuntu 24.04 的 `apt` 版可能低於所需的 0.11；其他 CPU 架構請改用對應的 [官方發行檔](https://github.com/neovim/neovim/releases)。
+
+```sh
+sudo apt update
+sudo apt install -y git curl ripgrep fd-find cmake ninja-build build-essential python3 openjdk-21-jdk libglib2.0-bin xclip
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+curl -L https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz -o /tmp/nvim-linux-x86_64.tar.gz
+sudo tar -C /opt -xzf /tmp/nvim-linux-x86_64.tar.gz
+sudo ln -s /opt/nvim-linux-x86_64/bin/nvim /usr/local/bin/nvim
+sudo npm install -g tree-sitter-cli
+curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+sudo install -m 755 bin/arduino-cli /usr/local/bin/arduino-cli
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+git clone https://github.com/KaitoHina/NeoVim-Configuration.git ~/.config/nvim
+nvim
+```
+
+Ubuntu 的 `fd-find` 命令名稱是 `fdfind`；Telescope 仍可使用 `rg --files` 搜尋。`gio trash` 由 `libglib2.0-bin` 提供。另請安裝並在終端機選用 [Nerd Font](https://www.nerdfonts.com/font-downloads)。
+
+### Windows（PowerShell 或 CMD）
+
+設定目錄：PowerShell 使用 `$env:LOCALAPPDATA\nvim`；CMD 使用 `%LOCALAPPDATA%\nvim`。以下 `winget` 命令可在 **PowerShell 或 cmd.exe** 執行。安裝結束後，重新開啟所使用的終端機，讓新命令進入 PATH。
+
+```cmd
+winget install --exact --id Neovim.Neovim
+winget install --exact --id Git.Git
+winget install --exact --id BurntSushi.ripgrep.MSVC
+winget install --exact --id sharkdp.fd
+winget install --exact --id Kitware.CMake
+winget install --exact --id Ninja-build.Ninja
+winget install --exact --id Python.Python.3.13
+winget install --exact --id OpenJS.NodeJS.LTS
+winget install --exact --id EclipseAdoptium.Temurin.21.JDK
+winget install --exact --id ArduinoSA.CLI
+winget install --exact --id MSYS2.MSYS2
+```
+
+在 **MSYS2 UCRT64** 終端機安裝 C/C++ 編譯器。若 `pacman -Syu` 要求關閉終端機，重新開啟 UCRT64 後再執行下一行。
+
+```sh
+pacman -Syu
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc
+```
+
+重新開啟終端機後，依照所用的 shell 選擇一組命令。
+
+**PowerShell：**
+
+```powershell
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+npm install -g tree-sitter-cli trash-cli
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+git clone https://github.com/KaitoHina/NeoVim-Configuration.git "$env:LOCALAPPDATA\nvim"
+nvim
+```
+
+**CMD：**
+
+```cmd
+set "PATH=C:\msys64\ucrt64\bin;%PATH%"
+npm install -g tree-sitter-cli trash-cli
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+git clone https://github.com/KaitoHina/NeoVim-Configuration.git "%LOCALAPPDATA%\nvim"
+nvim
+```
+
+Windows 也請安裝並在終端機選用 [Nerd Font](https://www.nerdfonts.com/font-downloads)。若 MSYS2 安裝在其他位置，調整上方 PATH；執行 `gcc --version`、`cmake --version`、`java -version` 確認命令可用。上方 `set` / `$env:PATH` 只作用於目前終端機；要讓之後每次開啟 Neovim 都能編譯 Tree-sitter 或 fzf，請將 MSYS2 的 `ucrt64\bin` 永久加入使用者 PATH。
+
+### WSL2（Ubuntu 24.04）
+
+WSL 內的 Neovim 是 **Linux 版本**，設定目錄為 WSL 使用者的 `~/.config/nvim`，不與 Windows 的 `%LOCALAPPDATA%\nvim` 共用。在 Windows PowerShell 或 CMD 執行以下命令；若要求重新開機，完成後打開 Ubuntu 並建立 Linux 使用者。
+
+```cmd
+wsl --install -d Ubuntu-24.04
+```
+
+接著在 **Ubuntu 終端機**完整執行上方「Linux（Ubuntu 24.04 x86_64 範例）」的命令區塊，依照該區塊安裝依賴、複製設定並啟動 `nvim`。專案建議放在 WSL 的 Linux 家目錄。系統剪貼簿使用 `xclip`，需要 WSLg 圖形環境；Nerd Font 則安裝並選用於 Windows Terminal。
+
+WSL 要連接實體 Arduino USB 裝置，還需在 Windows 安裝 [usbipd-win](https://learn.microsoft.com/windows/wsl/connect-usb)：
+
+```powershell
+winget install --exact --id dorssel.usbipd-win
+```
+
+重新開啟 **系統管理員 PowerShell**，列出裝置並輸入 Arduino 的 BUSID；命令會綁定裝置並連接到 WSL：
+
+```powershell
+usbipd list
+$busid = Read-Host "輸入 Arduino 裝置的 BUSID"
+usbipd bind --busid $busid
+usbipd attach --wsl --busid $busid
+```
+
+然後在 Ubuntu 中執行 `arduino-cli board list`；若序列埠權限不足，可執行 `sudo usermod -aG dialout "$USER"`，登出再登入 WSL。
+
+首次啟動會透過 lazy.nvim 和 Mason 安裝外掛與工具；等待安裝結束，關閉並重新開啟 Neovim。`nvim-treesitter` 和 Telescope fzf 原生模組需要 C 編譯器。原生 Windows 的 Arduino 功能使用 Arduino CLI 命令，提供 `:ArduinoChooseBoard`、`:ArduinoChoosePort`、`:ArduinoVerify`、`:ArduinoUpload`、`:ArduinoSerial` 等操作；macOS、Linux 與 WSL 使用 vim-arduino。其他板型請改用相應的 `arduino-cli core install <核心名稱>`。
 
 ## ⚠️ Important Notes (重要注意事項)
 
 - **圖示 (Icons):** 所有 UI (lualine, bufferline, nvim-tree) 皆已預設強制啟用圖示，無需另外設定變數。請務必安裝 Nerd Fonts。
 - **Java:** Java 專案應為基於 Maven/Gradle 的專案 (含有 `pom.xml` 或 `build.gradle`)。
+- **JDTLS:** 固定使用 Eclipse 官方 JDTLS 1.55.0 milestone；請以 JDK 21–24 啟動，建議 JDK 21。優先使用 `JDTLS_JAVA_HOME`；macOS 其次使用 Homebrew `openjdk@21`；再使用 `JAVA_HOME`，最後從 PATH 尋找 `java`。已有其他版本 JDTLS 時，請執行 `:MasonUninstall jdtls`，然後 `:MasonInstall jdtls`。本地 Mason registry 固定安裝來源及版本。
+- **Arduino `.ino` 高亮:** 保留 `arduino` filetype 供 Arduino LSP 使用，同時以 C++ Tree-sitter 解析語法；只有 `.ino` 視窗的一般變數會使用較明顯的淡紫色，原本的 `.cpp` 配色不變。Arduino LSP 目前沒有提供 semantic tokens，因此高亮依語法分類，不會辨識每個變數的語意角色。
 - **Java 格式化 (google-java-format):** Java 存檔時由 **conform.nvim** 呼叫 `google-java-format` 自動排版（僅限 Java，其他語言照舊走 LSP）。
-  - 工具由 Mason 自動安裝：`~/.local/share/nvim/mason/bin/google-java-format`
+  - 工具由 Mason 自動安裝：可透過 `:Mason` 查看實際安裝位置
   - 設定檔：`lua/plugins/conform.lua`
   - JDT-LS 內建格式化已關閉（`java.format.enabled = false`），避免兩套格式化互相打架
   - 手動格式化：`<leader>cf`
 - **Inlay Hints (Java):** 本配置會在 JDTLS 完成啟動（ServiceReady）後自動啟用 inlay hints；若沒有自動顯示，可使用 `<leader>cH` 手動切換顯示或重啟 JDTLS。常見排錯步驟：
   1. 確認 Neovim 版本支援 `vim.lsp.inlay_hint`（建議 Neovim >= 0.10）。
   2. 重新啟動 JDTLS（重開該專案的 Java 檔或使用 LSP 重新啟動指令）。
-  3. 確認 Mason 安裝的 `jdtls` 為最新版本，或更新相關 Mason 套件。
+  3. 確認 Mason 安裝的 `jdtls` 為設定指定的 1.55.0 版本。
   4. 若仍看不到，暫時可在 buffer 內用 `<leader>cH` 手動開啟。
-- **外部依賴:** `ripgrep`, `fd`, `tree-sitter` – 透過 `brew` 安裝。
+- **外部依賴:** 依照上方對應平台的命令安裝；系統命令需在 Neovim 的 PATH 中可找到。
 - **首次啟動:** 插件會自動安裝。如果安裝失敗，請執行 `:Lazy sync`。
+- **安裝狀態:** `lazy-lock.json` 記錄測試過的外掛版本。Mason 的 LSP 安裝由 `mason-lspconfig` 在互動式 Neovim 中自動執行；headless 測試請使用 `:MasonInstall`。
 - **Mason LSP 伺服器:** 其他語言伺服器請透過 `:Mason` 手動安裝。
 
 ---
@@ -359,11 +465,13 @@ nvim leetcode.nvim
 | `<leader>Cg` | Configure / Generate CMake 專案並重新啟動 LSP |
 | `<leader>Cb` | Build CMake 專案 |
 | `<leader>CB` | Clean + Build |
-| `<leader>Cc` | Clean CMake 專案 |
-| `<leader>Ct` | 選擇 Build Type (Select Build Type) |
+| `<leader>Cc` | 清除目前 Build Type 的編譯產物；保留建置目錄與 CMakeCache |
+| `<leader>Ct` | 選擇 Build Type，接著 Generate、刷新檔案樹與 clangd |
 | `<leader>Cr` | Run 目前檔案對應的 CMake target |
 | `<leader>Cq` | 快速執行 CMake target |
 | `<leader>Cd` | Debug 目前檔案對應的 CMake target |
+
+`build/Debug` 與 `build/Release` 是兩個獨立的建置目錄。選擇 Build Type 後，等待 Generate 完成才會建立或更新對應資料夾；Clean 只執行 CMake 的 `clean` target，不會刪除資料夾。若檔案樹未即時顯示，可按 `R` 重新載入檔案樹。
 
 ## 🚀 Neovim 啟動優化指南
 
